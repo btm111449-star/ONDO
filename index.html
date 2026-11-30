@@ -90,8 +90,8 @@ function flat(w,l,x,z,ang,y,m){const gg=new T.PlaneGeometry(w,l);if(m.userData.t
 flat(680,570,0,0,0,.01,lawn);
 const labels=[];
 function label(t,x,y,z,sx,r){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='rgba(20,90,50,.9)';g.fillRect(0,0,512,96);g.fillStyle='#fff';g.font='bold 40px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,50);const p=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),fog:false}));p.position.set(x,y,z);p.scale.set(sx,sx*96/512,1);S.add(p);labels.push({p,r})}
-E.forEach(e=>{const a=N[e[0]],b=N[e[1]],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),ang=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,w=e[3];
- flat(w+8,L+w,mx,mz,ang,.02,swM);flat(w,L+w*.5,mx,mz,ang,.04,asM);if(L>150&&(w!==16||rnd()<.2))label(e[2],mx+10,6,mz+10,22,350)});
+E.forEach(e=>{if(e[3]>=16)e[3]=26;else if(e[3]>=12)e[3]=19;else if(e[3]>=10)e[3]=13});E.forEach(e=>{const a=N[e[0]],b=N[e[1]],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),ang=Math.atan2(dx,dz),mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,w=e[3];
+ flat(w+8,L+w,mx,mz,ang,.02,swM);flat(w,L+w*.5,mx,mz,ang,.04,asM);if(w>=19&&L>60){const mb=box(.7,.9,L-w,M(0xbdbdbd),mx,.45,mz,S);mb.rotation.y=ang}if(L>150&&(w!==16||rnd()<.2))label(e[2],mx+10,6,mz+10,22,350)});
 // gates
 function gate(x,z,n){box(2,9,2,M(0x6a3fa0),x-9,4.5,z,S);box(2,9,2,M(0x6a3fa0),x+9,4.5,z,S);box(20,2,2,M(0x6a3fa0),x,9,z,S);label(n,x,12,z,26,400);box(4,3,4,M(0xeeeeee),x+14,1.5,z,S);B.push({x:x+14,z,hw:2,hd:2,h:3})}
 const B=[];gate(0,285,'FUTA SOUTH GATE');gate(0,-285,'FUTA NORTH GATE');
@@ -204,7 +204,7 @@ function exitCar(){const m=cur.m,h=cur.h;P.position.set(m.position.x-Math.cos(h)
 function act(){if(dlgOn){nextLine();return}if(!started||paused)return;if(inside){useInside();return}if(cur){if(Math.abs(cur.v)>3){msg('Stop the car first');return}exitCar();return}const pi=nearEnter(P.position);if(pi){if(pi.t==='shop'||pi.t==='house')enter(pi);else togglePanel();return}
  let r=null,rd=3.5;for(const o of RES){const d=o.m.position.distanceTo(P.position);if(o.m.visible&&d<rd){rd=d;r=o}}if(r){talk(r);return}
  let b=null,bd=2.2;for(const v of V){const d=doorDist(v,P.position);if(d<bd){bd=d;b=v}}
- if(b){if(b.ai){b.ai=false;b.stolen=true;addWanted(1);msg('Carjacking! Police alerted.')}cur=b;b.vx=b.vz=0;P.visible=false;drv.gear='P';drv.thr=0;if(ct&&ct.car===b&&ct.stage===0){ct.stage=1;addWanted(2)}}}
+ if(b){if(b.ai&&!((ct&&ct.car===b)||story.car===b)&&Math.random()>.1){if(Math.random()<.25){hp=Math.max(1,hp-25);msg('The owner pulled a gun and shot you, then drove off!',4)}else msg('The owner dragged you out and kept his car!',4);b.hold=3;addWanted(1);return}if(b.ai){b.ai=false;b.stolen=true;addWanted(1);msg('Carjacking! Police alerted.')}cur=b;b.vx=b.vz=0;P.visible=false;drv.gear='P';drv.thr=0;if(ct&&ct.car===b&&ct.stage===0){ct.stage=1;addWanted(2)}}}
 function talk(o){o.greet++;rep=Math.min(100,rep+1);let t;const h=Math.floor(tod);
  if(wanted)t='Please, I don\'t want any trouble!';else if(o.greet>2)t='Welcome back, I remember you. '+(o.greet>4?'We are friends now!':'Good to see you again.');
  else t={friendly:'Good day! I\'m '+o.name+', a '+o.job.toLowerCase()+'.',grumpy:'Hmm. What do you want?',shy:'Oh... hello.',chatty:'Eh! How far? Na so '+(h<12?'morning':'day')+' be o!'}[o.pers];msg(o.name+' ('+o.job+'): '+t,5)}
@@ -389,7 +389,7 @@ function stepTick(pp){const s=ST[story.i].steps[story.s];if(!s)return null;let t
  else if(s.k==='loot'){ok=story.loot>=s.n;story.txt=s.txt+' ('+story.loot+'/'+s.n+')'}else if(s.k==='clear'){ok=wanted===0;t=pp}
  else if(s.k==='pay'){if(Math.hypot(pp.x-s.x,pp.z-s.z)<9&&cash+bank>=s.amt){pay(s.amt);ok=true}}else if(s.k==='own'){ok=s.what==='room'?props.includes('room'):s.what==='bike'?ownV.includes('bicycle'):s.what==='clothes'?!!inv.clothes:!!inv.pistol}
  if(ok)nextStep();return t}
-function nextStep(){story.s++;const m=ST[story.i];if(story.s>=m.steps.length){story.on=false;say(m.outro,()=>{cash+=m.pay;msg('Mission complete +'+fmt(m.pay),5);rep=Math.min(100,rep+5);if(story.i+1<ST.length)startMission(story.i+1);else{story.i=ST.length;msg('Story complete! The city is yours. Keep playing freely.',8)}})}else initStep()}
+function nextStep(){story.s++;const m=ST[story.i];if(story.s>=m.steps.length){story.on=false;say(m.outro,()=>{cash+=m.pay;msg('Mission complete +'+fmt(m.pay),5);rep=Math.min(100,rep+5);if(story.i+1<ST.length)startMission(story.i+1);else{story.i=ST.length;msg('Act 1 complete! More chapters are coming. Keep exploring freely.',8)}})}else initStep()}
 function storyInit(sv){if(sv&&sv.story){story.i=sv.story.i;story.s=sv.story.s;if(story.i<ST.length){story.on=true;initStep()}}else startMission(0)}
 document.querySelectorAll('#gear button').forEach(b=>b.onclick=()=>{drv.gear=b.dataset.g});
 const wlE=$('wheel');let wid=null;wlE.onpointerdown=e=>{wid=e.pointerId;wlE.setPointerCapture(e.pointerId);wlE.onpointermove(e)};wlE.onpointermove=e=>{if(e.pointerId!==wid)return;const r=wlE.getBoundingClientRect();drv.st=clamp((e.clientX-(r.left+r.width/2))/(r.width*.6),-1,1);wlE.style.transform='rotate('+drv.st*120+'deg)'};wlE.onpointerup=wlE.onpointercancel=()=>{wid=null;drv.st=0;wlE.style.transform=''};
@@ -805,7 +805,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveM()});
 })();
 // ===== Upgrade v9: peer-to-peer multiplayer (PeerJS / WebRTC). Host a room, friends join with a 4-letter code =====
 (()=>{
-const PK='nigeria-mp-';let peer=null,conns=[],isHost=false,code='',myName='Player'+Math.floor(100+Math.random()*900);const RM={};
+const PK='nigeria-mp-';let peer=null,conns=[],isHost=false,code='',myName='Player'+Math.floor(100+Math.random()*900);const RM={};window.__setName=n=>{myName=n};
 const st=t=>{const e=document.getElementById('mpst');if(e)e.textContent=t;msg(t,4)};
 function tag(n){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.fillText(n,128,44);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));s.scale.set(2.4,.6,1);s.position.y=2.5;s.renderOrder=9;return s}
 function mk(id,n){const g=new T.Group(),h=human(Math.floor(Math.random()*0xffffff),0x223355);g.add(h);g.add(tag(n));S.add(g);return RM[id]={n,g,h,car:null,ck:'',x:0,z:0,y:0,r:0,d:0}}
@@ -845,6 +845,104 @@ const _u5=update;update=function(dt){_u5(dt);
  if(!cur){if(py>.05){const up=vy>0;P.legs[0].rotation.x=up?-.7:-.2;P.legs[1].rotation.x=up?.25:.15;P.arms[0].rotation.x=P.arms[1].rotation.x=up?-2.3:-1.8}
   if(pyP>.05&&py<=.05)sq=.15;pyP=py;if(sq>0){sq-=dt;P.scale.y=.88+.12*(1-Math.max(0,sq)/.15)}else P.scale.y=1}else P.scale.y=1};
 const _cf=camFinal;camFinal=function(pp,dt){_cf(pp,dt);if(camM===4)return;const sp=cur?Math.abs(pvf):0,tf=F0+clamp(sp*.5,0,16);fv+=(tf-fv)*Math.min(1,dt*3);if(Math.abs(C.fov-fv)>.15){C.fov=fv;C.updateProjectionMatrix()}};
+})();
+// ===== Upgrade v11: witness-based police, hard carjacking, call-my-vehicle, real handbrake drift, horn, aim dot, gangsters, patrols =====
+(()=>{
+// 1) Police only act on crimes that were witnessed AND you stay at the scene for 10 s
+const _aw=addWanted;let pend=null;
+addWanted=function(n){if(window.__leg&&wanted===0&&!COP.length)return;if(wanted>0||COP.length||(typeof story!=='undefined'&&story.on)||pend){_aw(n);return}
+ const p=pos0();let w=0;RES.forEach(o=>{if(o.m.visible&&o.m.position.distanceTo(p)<35&&(!tgt||tgt.o!==o))w++});CR.forEach(o=>{if(!o.gone&&o.vis&&Math.hypot(o.px-p.x,o.pz-p.z)<35)w++});if(!w&&nearRoad(p.x,p.z,30)&&Math.random()<.3)w=1;
+ if(!w){rep=Math.max(-100,rep-1);return}
+ pend={x:p.x,z:p.z,n,t:10};msg('Witnesses saw you! Get away from here before they report you.',5)};
+setInterval(()=>{if(!pend||!started||paused)return;const p=pos0(),d=Math.hypot(p.x-pend.x,p.z-pend.z);pend.t-=.5;
+ if(d>70){msg('You got away. Nobody could identify you.',4);pend=null}else if(pend.t<=0){const n=pend.n;pend=null;_aw(n)}},500);
+// 2) Call my vehicle from the phone
+const _r5=renderP;renderP=function(){_r5();if(!ownV.length)return;const el=document.createElement('div');el.innerHTML='<h3>My vehicles</h3>'+ownV.map((k,i)=>'<button data-cv="'+i+'">Call '+DV[k][0].split(' (')[0]+'</button>').join('');$('panel').appendChild(el);
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=ownV[+b.dataset.cv],p=pos0();let v=V.find(x=>x.own&&(x.key||x.k)===k);if(!v)v=addCar(DV[k][2],k,p.x,p.z,0,false,true);const h=cy+Math.PI;v.m.position.set(p.x+Math.sin(cy)*7,0,p.z+Math.cos(cy)*7);v.h=h;v.m.rotation.y=h;v.vx=v.vz=v.v=0;v.m.visible=true;msg('Your vehicle is on its way: '+DV[k][0].split(' (')[0],4)})};
+// 3) Handbrake drift that works without throttle
+const _cp2=carPhys;let dr=0;carPhys=function(v,dt,ix){_cp2(v,dt,ix);if(v!==cur)return;const hb=drv.hb||kb.Space,nf=Math.sin(v.h),nz=Math.cos(v.h);let vf=v.vx*nf+v.vz*nz,vl=-v.vx*nz+v.vz*nf;
+ dr+=(((hb&&Math.abs(vf)>3)?1:0)-dr)*Math.min(1,dt*(hb?5:3));if(dr<.02)return;const st=drv.st||0;
+ v.h-=st*dt*1.5*dr*Math.min(1,Math.abs(vf)/7)*Math.sign(vf||1);vl*=1+3.2*dt*dr;vf*=1+.5*dt*dr;vl=clamp(vl,-Math.abs(vf)*.9,Math.abs(vf)*.9);
+ v.vx=vf*nf-vl*nz;v.vz=vf*nz+vl*nf;v.v=vf};
+// 4) Horn: cars ahead speed up or give way
+let ac;function honk(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=420;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+.35)}catch(e){}}
+function horn(){if(!cur)return;honk();const p=cur.m.position,fx=Math.sin(cur.h),fz=Math.cos(cur.h);V.forEach(v=>{if(!v.ai||v===cur)return;const q=v.m.position,ah=(q.x-p.x)*fx+(q.z-p.z)*fz,lt=Math.abs((q.x-p.x)*-fz+(q.z-p.z)*fx);if(ah>0&&ah<35&&lt<8){v.hold=0;v.v=Math.max(v.v,14)}})}
+const hb=document.createElement('button');hb.textContent='HORN';hb.style.cssText='position:fixed;right:14px;top:46%;z-index:4;padding:10px 14px;border-radius:30px;border:0;background:#f1c40faa;font:bold 13px sans-serif;display:none';document.body.appendChild(hb);hb.addEventListener('touchstart',e=>{e.preventDefault();horn()},{passive:false});hb.onclick=horn;
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&e.target.tagName!=='INPUT')horn()});
+// 5) Aim dot when armed
+const dot=document.createElement('div');dot.style.cssText='position:fixed;left:50%;top:44%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ff2222;box-shadow:0 0 6px #f00,0 0 0 2px #fff6;z-index:4;pointer-events:none;display:none';document.body.appendChild(dot);
+// 6) Gangsters, police patrols, UI toggles
+let init=0;const iv=setInterval(()=>{if(!started||init)return;init=1;clearInterval(iv);
+ const ai=V.filter(v=>v.ai&&v.k!=='bus'&&v.k!=='keke'&&v.k!=='bike'&&v.k!=='bicycle');for(let i=0;i<3&&i<ai.length;i++){const v=ai[i*3%ai.length];v.gang=true;const b=v.m.children[0];if(b&&b.material){b.material=b.material.clone();b.material.color.set(0x7a0b0b)}}
+ for(let i=0;i<3;i++)addCar(0xf4f4f4,'cop',0,0,0,true)},4000);
+setInterval(()=>{hb.style.display=started&&cur?'block':'none';dot.style.display=started&&!cur&&!paused&&(inv.pistol||inv.stun)?'block':'none'},400);
+const _u6=update;update=function(dt){_u6(dt);for(const v of V){if(v.gang&&v.ai&&v!==cur&&!(v.hold>0))v.v=Math.max(v.v,19)}};
+})();
+// ===== Upgrade v12: BTM/Sharon 100L student + short lectures, compound fences (jump over), rivers + swimming, leg/body/head hit zones =====
+(()=>{
+const SK='nigeria_student';let st=null;try{st=JSON.parse(localStorage.getItem(SK))}catch(e){}
+const sv=()=>{try{localStorage.setItem(SK,JSON.stringify(st))}catch(e){}};
+const rep=(o,n)=>{for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/Tobi Adeyemi|Tobi/g,n);else if(v&&typeof v==='object')rep(v,n)}};
+const setName=n=>{window.PNAME=n;if(window.__setName)__setName(n);rep(ST,n);if(window.__fillST)__fillST(n)};
+const ov=(h)=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000d;z-index:30;display:flex;align-items:center;justify-content:center;font:15px sans-serif;color:#fff;text-align:center;padding:16px';d.innerHTML='<div style="max-width:420px">'+h+'</div>';document.body.appendChild(d);return d};
+const bt=(t)=>'<button style="display:block;width:100%;margin:8px 0;padding:12px;font-size:16px;border-radius:8px;border:0">'+t+'</button>';
+if(!st){const d=ov('<h2>Choose your student</h2><p>You are a 100 level student at FUTA, Akure.</p>'+bt('BTM (male)')+bt('Sharon (female)'));const b=d.querySelectorAll('button');[['BTM','m'],['Sharon','f']].forEach((x,i)=>b[i].onclick=()=>{st={n:x[0],g:x[1],att:0,miss:0,cg:3.5,d:-1,a:[0,0],m:[0,0]};sv();setName(x[0]);d.remove()})}else setName(st.n);
+const QS=[['MTH 101','Multiplication is repeated addition.','What is 7 × 8?',['54','56','64'],1],['PHY 101','Force is measured in newtons.','SI unit of force?',['Newton','Joule','Watt'],0],['CHM 101','Water is made of hydrogen and oxygen.','Chemical formula of water?',['CO2','O2','H2O'],2],['CSC 101','The CPU is the brain of a computer.','CPU stands for?',['Central Processing Unit','Computer Power Unit','Core Program Unit'],0],['GST 101','Research starts with a clear topic.','First step of a research project?',['Print results','Choose a topic','Write conclusion'],1],['FUTA','FUTA is in Akure, Ondo State.','FUTA is located in?',['Abuja','Lagos','Akure'],2]];
+const LH={x:47,z:172},W=[[8.5,10],[12.5,14]],nt=[0,0];
+{const g=new T.Mesh(new T.CylinderGeometry(.6,.6,40,8,1,true),new T.MeshBasicMaterial({color:0xffe14a,transparent:true,opacity:.3,depthWrite:false}));g.position.set(LH.x,20,LH.z);S.add(g);label('LECTURE HALL (100L)',LH.x,9,LH.z,22,300)}
+function lecture(i){paused=true;const q=QS[(Math.floor(day||0)*2+i)%QS.length];const d=ov('<h3>'+q[0]+' lecture</h3><p>'+q[1]+'</p><p><b>'+q[2]+'</b></p>'+q[3].map(x=>bt(x)).join(''));
+ d.querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{const ok=k===q[4];st.a[i]=1;st.att++;st.cg=Math.min(5,Math.max(0,st.cg+(ok?.02:-.01)));if(ok)cash+=1500;d.remove();paused=false;msg(ok?'Correct! Lecture done. +₦1,500 allowance.':'Lecture done. Study harder!',4);sv()})}
+setInterval(()=>{if(!started||paused||!st)return;if(st.d!==day){st.d=day;st.a=[0,0];st.m=[0,0];nt[0]=nt[1]=0}
+ for(let i=0;i<2;i++){if(tod>=W[i][0]&&tod<W[i][1]&&!st.a[i]){if(!nt[i]){nt[i]=1;nav={n:'Lecture Hall',x:LH.x,z:LH.z};msg('Lecture time! Go to the Lecture Hall (yellow beam). Short and easy.',6)}const p=pos0();if(!inside&&Math.hypot(p.x-LH.x,p.z-LH.z)<14)lecture(i)}
+  else if(tod>=W[i][1]&&!st.a[i]&&!st.m[i]){st.m[i]=1;st.miss++;st.cg=Math.max(0,st.cg-.03);msg('You missed a lecture. CGPA dropped.',5);sv()}}},1000);
+const _r6=renderP;renderP=function(){_r6();if(!st)return;const e=document.createElement('div');e.innerHTML='<h3>Student ('+st.n+', 100L FUTA)</h3><div class="r">Lectures: 08:30 and 12:30, one short question each.<br>Attended: '+st.att+' · Missed: '+st.miss+' · CGPA: '+st.cg.toFixed(2)+'</div>';$('panel').appendChild(e)};
+// ---- compound fences (jump over them) ----
+const FG=new Map(),FC=30,fk=(a,b)=>a*100003+b,segs=[];
+B.forEach(b=>{if(!(b.h>=4&&b.h<=14&&b.hw>=3&&b.hw<=14&&b.hd>=3&&b.hd<=14))return;const e=4.5,x0=b.x-b.hw-e,x1=b.x+b.hw+e,z0=b.z-b.hd-e,z1=b.z+b.hd+e,nr=nearestRoad(b.x,b.z),side=Math.abs(nr.x-b.x)/b.hw>Math.abs(nr.z-b.z)/b.hd?(nr.x>b.x?'E':'W'):(nr.z>b.z?'S':'N'),S4={N:[x0,x1,z0,z0],S:[x0,x1,z1,z1],W:[x0,x0,z0,z1],E:[x1,x1,z0,z1]};
+ for(const k in S4){const[ax,bx,az,bz]=S4[k],hz=az===bz,len=hz?bx-ax:bz-az,ps=k===side?[[0,(len-4)/2],[(len+4)/2,len]]:[[0,len]];ps.forEach(([s,t])=>{const cx=hz?ax+(s+t)/2:ax,cz=hz?az:az+(s+t)/2,l=t-s;if(l<1||nearRoad(cx,cz,5)||insB(cx,cz))return;segs.push([cx,cz,hz?l:.3,hz?.3:l])})}});
+{const n=Math.min(segs.length,6000),im=new T.InstancedMesh(new T.BoxGeometry(1,1.5,1),M(0xd9cfc0),n),o=new T.Object3D();
+ for(let i=0;i<n;i++){const[cx,cz,sx,sz]=segs[i];o.position.set(cx,.75,cz);o.scale.set(sx,1,sz);o.updateMatrix();im.setMatrixAt(i,o.matrix);const x0=cx-sx/2,x1=cx+sx/2,z0=cz-sz/2,z1=cz+sz/2;for(let a=Math.floor(x0/FC);a<=Math.floor(x1/FC);a++)for(let b=Math.floor(z0/FC);b<=Math.floor(z1/FC);b++){const k=fk(a,b);(FG.get(k)||FG.set(k,[]).get(k)).push([x0,x1,z0,z1])}}S.add(im)}
+function pushF(p,r){const ia=Math.floor(p.x/FC),ib=Math.floor(p.z/FC);for(let a=ia-1;a<=ia+1;a++)for(let b=ib-1;b<=ib+1;b++){const L=FG.get(fk(a,b));if(!L)continue;for(const c of L){const cx=clamp(p.x,c[0],c[1]),cz=clamp(p.z,c[2],c[3]),dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);if(d<r&&d>1e-4){p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}}}}
+// ---- rivers + swimming ----
+const rv=[];for(let i=0;i<=260;i++){const t=i/260;rv.push([-1400+t*4600+Math.sin(t*9)*260,-900+t*3600+Math.cos(t*7)*220])}
+const ok=(x,z)=>!nearRoad(x,z,14)&&!insB(x,z)&&!(window.HAT&&HAT(x,z)>.3),wp=[],ws=[];
+for(let i=0;i<260;i++){const a=rv[i],b=rv[i+1];if(!ok(a[0],a[1])||!ok(b[0],b[1]))continue;ws.push([a,b]);const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),nx=-dz/L*7,nz=dx/L*7,y=.08;wp.push(a[0]+nx,y,a[1]+nz,b[0]+nx,y,b[1]+nz,b[0]-nx,y,b[1]-nz,a[0]+nx,y,a[1]+nz,b[0]-nx,y,b[1]-nz,a[0]-nx,y,a[1]-nz)}
+{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(wp),3));g.computeVertexNormals();S.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0x2f6f8f,metalness:.6,roughness:.1,transparent:true,opacity:.82,side:T.DoubleSide})))}
+const inW=(x,z)=>{for(const[a,b]of ws){const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<7)return true}return false};
+let sw=0;const _u8=update;update=function(dt){const x0=P.position.x,z0=P.position.z;_u8(dt);if(inside)return;
+ if(cur){const p=cur.m.position;if(inW(p.x,p.z)){cur.vx*=.9;cur.vz*=.9;if(!sw){sw=1;msg('Your vehicle is in the river! Reverse out.',3)}}else sw=0;pushF(p,1.6)}
+ else{const p=P.position;if(inW(p.x,p.z)){p.x=x0+(p.x-x0)*.5;p.z=z0+(p.z-z0)*.5;p.y=-.55;py=0;vy=0;const t=performance.now()/250;P.rotation.order='YXZ';P.rotation.x=.9;P.arms[0].rotation.x=-2+Math.sin(t)*.8;P.arms[1].rotation.x=-2-Math.sin(t)*.8;P.legs[0].rotation.x=Math.sin(t*2)*.4;P.legs[1].rotation.x=-Math.sin(t*2)*.4;if(!sw){sw=1;msg('You are swimming. Swim to the bank!',3)}}else{sw=0;if(py<1.05)pushF(p,.4)}}};
+// ---- hit zones: tilt camera down for legs, level for body, up for head ----
+const _f=fire;fire=function(){if(!started||paused||cur||inside||!((inv.pistol&&inv.ammo>0)||inv.stun))return _f();
+ const f=[Math.sin(cy),Math.cos(cy)],pp=P.position,L=[];CR.forEach(o=>{if(!o.gone&&o.vis){const dx=o.px-pp.x,dz=o.pz-pp.z,a=dx*f[0]+dz*f[1],l=Math.abs(dx*f[1]-dz*f[0]);if(a>0&&a<60&&l<1.2)L.push([o,o.hp||60])}});
+ const z=cp<.1?'head':cp>.55?'legs':'body';window.__leg=z==='legs';_f();window.__leg=false;
+ L.forEach(([o,h0])=>{if(z==='legs'){o.hp=Math.max(10,h0-12);o.stun=2.2}else if(z==='head')o.hp=Math.min(o.hp,h0-60)});if(L.length)msg('Hit: '+z,1.2)};
+})();
+// ===== Campaign v1: ACT 1 "THE NEW LIFE" (missions 1-7), set in Akure with BTM / Sharon =====
+(()=>{
+const CK='nigeria_c2data';let C={amara:0,daniel:0,maya:0,kelvin:0,invest:false};try{Object.assign(C,JSON.parse(localStorage.getItem(CK)||'{}'))}catch(e){}
+const svC=()=>{try{localStorage.setItem(CK,JSON.stringify(C))}catch(e){}};
+const CH=(q,o)=>({ch:q,o});
+ST.length=0;
+ST.push(
+{t:'A New City',intro:[['Narrator','Akure, Ondo State. Monday morning. {N} arrives at FUTA South Gate for 100 level with a small bag and ₦100,000 to last the semester.'],['Daniel','Hey, it’s Daniel Cole, an old friend of your cousin. Welcome to Akure! Go and meet Mama Put at the FUTA Cafeteria. She knows everyone.']],steps:[{k:'go',x:35,z:172,txt:'Explore FUTA and meet Mama Put at the Cafeteria'}],outro:[['Mama Put','Ah, new student! First rule of FUTA: eat before you read. And find a room before the agents finish them.']],pay:2000},
+{t:'No Place Like Home',intro:[['Daniel','The hostel I planned is full. Check the lodges around the South Gate, then rent a room from the FUTA Hostel Agent.']],steps:[{k:'go',x:-20,z:325,txt:'Visit Lodge A (approximate location)'},{k:'go',x:90,z:305,txt:'Visit Lodge B (approximate location)'},{k:'own',what:'room',x:-50,z:305,txt:'Rent a room from the FUTA Hostel Agent (₦25,000, press E)'}],outro:[['Agent','Here is your key. No noise after 10 pm!']],pay:3000},
+{t:'First Impressions',intro:[['Daniel','I run a small garage at Aule. Take the taxi at the gate and come and learn the trade.']],steps:[{k:'drive',x:100,z:420,txt:'Drive the taxi to Aule Garage'}],outro:[['Daniel','Not bad! Hold this wrench. Brake pads, oil, tyres: I will show you everything.'],['Daniel','Your first legit money. It is small, but it is clean.']],pay:8000},
+{t:'The Neighbourhood',intro:[['Daniel','Let me show you around. Meet the shopkeepers, and get a decent outfit.']],steps:[{k:'go',x:60,z:335,txt:'Greet the bicycle shop owner'},{k:'own',what:'clothes',x:-90,z:345,txt:'Buy an outfit at Aule Fashion Store'}],outro:[['Daniel','People here judge you by your face and your friends. Make good ones.']],pay:4000},
+{t:'An Unexpected Meeting',intro:[['Daniel','There is shouting at the shops by Aule Junction. Let us see.']],steps:[{k:'go',x:359,z:430,txt:'Go to Aule Junction'}],outro:[['Amara','This vendor sold me fake goods and now refuses a refund!'],['Vendor','She is lying! I do not even know her!'],CH('How do you respond?',[['Calm both sides and mediate',()=>{C.amara+=2;C.daniel+=1}],['Take Amara’s side',()=>{C.amara+=1;C.kelvin-=1}],['Stay out of it',()=>{C.amara-=1}]]),['Amara','Whatever you did, I noticed. I am Amara James. Remember the name.']],pay:5000},
+{t:'A Small Opportunity',intro:[['Amara','A shop near the South Gate is for rent. Student traffic is huge. I need a partner with courage.'],CH('Will you invest ₦50,000?',[['Yes, invest',()=>{C.invest=true;C.amara+=2}],['Not now',()=>{C.invest=false;C.amara-=1}]])],steps:[{k:'pay',x:150,z:300,get amt(){return C.invest?50000:0},get txt(){return C.invest?'Sign the shop deal near South Gate (₦50,000)':'Tell Amara your decision at the shop'}}],outro:[['Amara','Good business is about timing.']],pay:0},
+{t:'The Night Is Young',intro:[['Amara','Come out tonight. Maya runs the best club in Oja Oba. Everyone who matters will be there.']],steps:[{k:'drive',x:1560,z:1450,txt:'Drive to Club Maya, Oja Oba (approximate location)'}],outro:[['Maya','Amara says you are new. Welcome. Do not mess up my club.'],['Guest','You stepped on my shoe!'],CH('Two guests start a fight. What do you do?',[['Step in and calm them',()=>{C.maya+=2}],['Walk away',()=>{C.maya-=1}],['Take a side and join in',()=>{C.maya-=2;C.kelvin+=1}]]),['Maya','The night is over. But you have my number now.'],['Narrator','End of Act 1. {N} has a room, a job and a few contacts. But Akure is about to get complicated.']],pay:15000});
+const walk=(o,n)=>{for(const k in o){const v=o[k];if(typeof v==='string')o[k]=v.replace(/\{N\}|Tobi/g,n);else if(v&&typeof v==='object'&&typeof v!=='function')walk(v,n)}};
+window.__fillST=n=>walk(ST,n);if(window.PNAME)__fillST(window.PNAME);
+// choices inside dialogue
+const _nl=nextLine;nextLine=function(){if(dq.length&&dq[0].ch){const c=dq.shift();$('dlg').style.display='none';const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000b;z-index:40;display:flex;align-items:center;justify-content:center;color:#fff;font:15px sans-serif;text-align:center;padding:16px';
+ d.innerHTML='<div style="max-width:420px"><h3>'+c.ch+'</h3>'+c.o.map(x=>'<button style="display:block;width:100%;margin:8px 0;padding:12px;font-size:15px;border-radius:8px;border:0">'+x[0]+'</button>').join('')+'</div>';document.body.appendChild(d);
+ d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{c.o[i][1]();svC();d.remove();nextLine()})}else _nl()};
+$('dlg').onclick=()=>nextLine();
+// mission title cards + restart campaign once
+const _sm=startMission;startMission=function(i){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000;z-index:35;display:flex;align-items:center;justify-content:center;color:#fff;font:bold 22px sans-serif;text-align:center;opacity:1;transition:opacity 1.5s;pointer-events:none';d.innerHTML='<div>'+(i===0?'ACT 1: THE NEW LIFE<br><br>':'')+'Mission '+(i+1)+'<br>'+ST[i].t.toUpperCase()+'</div>';document.body.appendChild(d);setTimeout(()=>d.style.opacity='0',1400);setTimeout(()=>d.remove(),3000);_sm(i)};
+const _si=storyInit;storyInit=function(sv){if(sv&&sv.story&&!localStorage.getItem('nigeria_c2'))sv.story=null;try{localStorage.setItem('nigeria_c2','1')}catch(e){}_si(sv)};
+const _r7=renderP;renderP=function(){_r7();const lv=v=>v>=4?'close ally':v>=2?'friendly':v<=-2?'cold':'new contact',e=document.createElement('div');e.innerHTML='<h3>Contacts</h3><div class="r">Daniel Cole: '+lv(C.daniel)+'<br>Amara James: '+lv(C.amara)+'<br>Maya Okafor: '+lv(C.maya)+'<br>Kelvin Cross: '+lv(C.kelvin)+'</div>';$('panel').appendChild(e)};
 })();
 respawn();frame();
 </script></body></html>
