@@ -151,7 +151,7 @@ function human(shirt,pants,skin=0x4a2c1a,hair=0x111111){const g=new T.Group(),sk
  const hd=new T.Mesh(new T.SphereGeometry(.17,12,10),sk);hd.position.y=1.78;hd.castShadow=true;g.add(hd);const hr=new T.Mesh(new T.SphereGeometry(.18,12,8,0,6.3,0,1.3),M(hair));hr.position.y=1.8;g.add(hr);
  const limb=(w,h,m,x,y)=>{const p=new T.Group();p.position.set(x,y,0);box(w,h,w,m,0,-h/2,0,p);g.add(p);return p};
  g.arms=[limb(.13,.6,sk,-.38,1.55),limb(.13,.6,sk,.38,1.55)];g.legs=[limb(.2,.85,M(pants),-.14,.9),limb(.2,.85,M(pants),.14,.9)];g.legs.forEach(l=>box(.22,.1,.3,M(0xf0f0f0),0,-.86,.05,l));return g}
-const walk=(h,t,a)=>{const v=Math.sin(t)*a;h.legs[0].rotation.x=v;h.legs[1].rotation.x=-v;h.arms[0].rotation.x=-v*.9;h.arms[1].rotation.x=v*.9;if(a>0){h.rotation.z=Math.sin(t)*a*.05;h.position.y+=Math.abs(Math.cos(t))*a*.07}else h.rotation.z=0};
+const walk=(h,t,a)=>{const s=Math.sin(t),c=Math.cos(t),v=s*a*1.15;h.legs[0].rotation.x=v;h.legs[1].rotation.x=-v;h.arms[0].rotation.x=-v*.9;h.arms[1].rotation.x=v*.9;h.rotation.order='YXZ';if(a>0){h.rotation.z=s*a*.04;h.rotation.x=a>.7?.18:.06;h.position.y+=Math.abs(c)*a*.09}else{h.rotation.z=0;h.rotation.x=0;h.position.y+=Math.sin(performance.now()/900)*.012}};
 function car(c,k){const g=new T.Group(),p=M(c),gl=M(0x223344,{transparent:true,opacity:.6}),suv=k==='suv',bus=k==='bus',van=k==='van',L=suv||van?4.8:bus?8:4.4,H=suv?1:bus?1.7:van?1.3:.8,ch=suv?.9:bus?.8:van?.8:.7,cl=suv?2.8:bus?6.5:van?3.2:2.2;
  box(2,H,L,p,0,.35+H/2,0,g);box(1.8,ch,cl,gl,0,.35+H+ch/2,-.2,g);box(1.9,.1,cl+.1,p,0,.4+H+ch,-.2,g);box(1.4,.15,.5,M(0x222222),0,.35+H+.2,L*.2,g);
  [-.5,.5].forEach(x=>{box(.5,.5,.1,M(0x333333),x,.35+H+.3,L*.17,g);box(.5,.5,.5,M(0x333333),x,.35+H+.2,-.5,g)});
@@ -487,12 +487,12 @@ function aggMove(o,dt,pp){const dx=pp.x-o.px,dz=pp.z-o.pz,d=Math.hypot(dx,dz)||1
  if(o.gun){if(d>12){o.px+=dx/d*2.6*dt;o.pz+=dz/d*2.6*dt}if(d<28&&o.cd<=0){o.cd=1.4;AU.shot();if(Math.random()<.45)hurt(7)}}else{if(d>1.2){o.px+=dx/d*4*dt;o.pz+=dz/d*4*dt}else if(o.cd<=0){o.cd=.9;AU.punch();hurt(6)}}
  if(o.agg<=0||d>70){o.agg=0;const n=nearNode(o.px,o.pz);o.f=n;o.t=n;o.s=0;o.path=[];o.ox=o.px-N[n].x;o.oz=o.pz-N[n].z}}
 function carPhys(v,dt,ix){const g=drv.gear,kw=kb.KeyW||kb.ArrowUp,tq=Math.max(drv.thr,kw?1:0),br=drv.brk||kb.KeyS||kb.ArrowDown,hb=drv.hb||kb.Space,mx=v.k==='bus'?22:v.k==='bike'?30:v.k==='bicycle'?12:v.k==='super'?55:v.k==='lux'?40:36;
- if(kw&&!drv.thr&&(g==='P'||g==='N'))drv.gear='D';const gg=drv.gear;drv.st+=(drv.stT-drv.st)*Math.min(1,dt*6);
+ if(kw&&!drv.thr&&(g==='P'||g==='N'))drv.gear='D';const gg=drv.gear;drv.st+=(drv.stT-drv.st)*Math.min(1,dt*(drv.stT===0?9:6/(1+Math.abs(v.v||0)/30)));
  const fx=Math.sin(v.h),fz=Math.cos(v.h);let vf=v.vx*fx+v.vz*fz,vl=-v.vx*fz+v.vz*fx;const dead=v.hp!==undefined&&v.hp<=0;let f=0;
  if(!dead){if(gg==='D')f=tq*(1-Math.max(0,vf)/mx)*(v.k==='super'?30:v.k==='bus'?10:18);else if(gg==='R')f=-tq*(1-Math.max(0,-vf)/8)*9}
  vf+=f*dt;const idle=gg==='P'?40:br?26:(!tq||gg==='N')?(gg==='N'?1.2:3):0;if(idle)vf-=Math.sign(vf)*Math.min(Math.abs(vf),idle*dt);if(hb)vf-=Math.sign(vf)*Math.min(Math.abs(vf),9*dt);vf-=vf*.08*dt;
  v.vx=vf*fx-vl*fz;v.vz=vf*fz+vl*fx;const stv=drv.st||ix,rate=stv*Math.min(1,Math.abs(vf)/5)*1.6/(1+Math.abs(vf)/45)*(hb?1.7:1)*Math.sign(vf||1);v.h-=rate*dt;
- const nf=Math.sin(v.h),nzz=Math.cos(v.h);let nvf=v.vx*nf+v.vz*nzz,nvl=-v.vx*nzz+v.vz*nf;const grip=hb?1.1:Math.abs(nvl)>3?5:9;nvl*=Math.max(0,1-grip*dt);v.vx=nvf*nf-nvl*nzz;v.vz=nvf*nzz+nvl*nf;v.v=nvf;AU.drive(v,tq,br,hb,nvl)}
+ const nf=Math.sin(v.h),nzz=Math.cos(v.h);let nvf=v.vx*nf+v.vz*nzz,nvl=-v.vx*nzz+v.vz*nf;const grip=hb?1.1:9-4*Math.min(1,Math.max(0,(Math.abs(nvl)-1.5)/4));nvl*=Math.max(0,1-grip*dt);v.vx=nvf*nf-nvl*nzz;v.vz=nvf*nzz+nvl*nf;v.v=nvf;AU.drive(v,tq,br,hb,nvl)}
 function dmg(v,a){if(a<1)return;v.hp=Math.max(0,(v.hp===undefined?100:v.hp)-a);if(v.m.paint)v.m.paint.color.multiplyScalar(1-Math.min(.5,a*.004));if(v===cur)AU.crash(a)}
 function breakLamp(i){const l=lp[i];dm.rotation.set(0,0,1.45);dm.scale.set(1,1,1);dm.position.set(l[0],.5,l[1]);dm.updateMatrix();pl.setMatrixAt(i,dm.matrix);dm.position.set(l[0]+3,.4,l[1]);dm.updateMatrix();lh.setMatrixAt(i,dm.matrix);dm.scale.set(0,0,0);dm.updateMatrix();lg.setMatrixAt(i,dm.matrix);pl.instanceMatrix.needsUpdate=lh.instanceMatrix.needsUpdate=lg.instanceMatrix.needsUpdate=true;dm.rotation.set(0,0,0);dm.scale.set(1,1,1)}
 function crash(v,dt){const m=v.m,p=m.position;p.x+=v.vx*dt;p.z+=v.vz*dt;const x0=p.x,z0=p.z;
@@ -832,6 +832,19 @@ const _r4=renderP;renderP=function(){_r4();const el=document.createElement('div'
  const t=el.querySelector('#mpt');el.querySelector('#mps').onclick=()=>{chat(t.value);t.value=''}};
 setTimeout(become,1500);let sp=0;const spi=setInterval(()=>{if(started&&!sp){sp=1;clearInterval(spi);(cur?cur.m:P).position.set(4,0,280)}},400);
 window.addEventListener('beforeunload',()=>{if(peer)conns.forEach(c=>c.open&&c.send({t:'bye',id:peer.id}))});
+})();
+// ===== Upgrade v10: car body roll/pitch + slope tilt, speed FOV, jump pose + landing squash =====
+(()=>{
+const F0=C.fov;let pr=0,pt=0,pvf=0,prev=null,pyP=0,sq=0,fv=F0;
+const _u5=update;update=function(dt){_u5(dt);
+ if(prev&&prev!==cur&&prev.m){prev.m.rotation.x=0;prev.m.rotation.z=0}prev=cur;
+ if(cur&&cur.m&&!(cur.down>0)&&!inside&&dt>0){const v=cur,m=v.m,fx=Math.sin(v.h),fz=Math.cos(v.h),vf=v.vx*fx+v.vz*fz,af=(vf-pvf)/dt;pvf=vf;const st=drv.st||0;
+  let tp=clamp(-af*.0035,-.05,.05),tr=clamp(-st*vf*.0032,-.07,.07);
+  if(window.HAT){const a=HAT(m.position.x+fx*2,m.position.z+fz*2),b=HAT(m.position.x-fx*2,m.position.z-fz*2);tp+=-Math.atan2(a-b,4)}
+  const k=Math.min(1,dt*6);pr+=(tr-pr)*k;pt+=(tp-pt)*k;m.rotation.order='YXZ';m.rotation.x=pt;m.rotation.z=pr}else{pvf=0;pr*=.8;pt*=.8}
+ if(!cur){if(py>.05){const up=vy>0;P.legs[0].rotation.x=up?-.7:-.2;P.legs[1].rotation.x=up?.25:.15;P.arms[0].rotation.x=P.arms[1].rotation.x=up?-2.3:-1.8}
+  if(pyP>.05&&py<=.05)sq=.15;pyP=py;if(sq>0){sq-=dt;P.scale.y=.88+.12*(1-Math.max(0,sq)/.15)}else P.scale.y=1}else P.scale.y=1};
+const _cf=camFinal;camFinal=function(pp,dt){_cf(pp,dt);if(camM===4)return;const sp=cur?Math.abs(pvf):0,tf=F0+clamp(sp*.5,0,16);fv+=(tf-fv)*Math.min(1,dt*3);if(Math.abs(C.fov-fv)>.15){C.fov=fv;C.updateProjectionMatrix()}};
 })();
 respawn();frame();
 </script></body></html>
